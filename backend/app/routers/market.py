@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.core.config import settings
-from app.modules.market.adapter import MarketQueryResponse, market_service
+from app.modules.market.adapter import MandiComparisonResponse, MarketQueryResponse, market_service
 from app.modules.forecasting.mandi_forecast import HoldSellAdvice, compute_mandi_forecast
 
 router = APIRouter(prefix="/market", tags=["market-prices"])
@@ -14,6 +14,21 @@ def get_market_prices(
     market: str | None = Query(default=None, description="APMC market name, e.g. Lasalgaon, Narayangaon"),
 ):
     return market_service.query_prices(commodity=commodity, district=district, market=market)
+
+
+@router.get("/compare", response_model=MandiComparisonResponse)
+def compare_mandi_prices(
+    commodity: str = Query(default="Onion", description="Commodity to compare across APMC markets"),
+    origin_district: str = Query(default="Nashik", description="Farmer origin district"),
+    quantity_quintals: float = Query(default=10.0, gt=0, le=100000),
+    transport_rate_per_100km: float = Query(default=120.0, ge=0, le=5000),
+):
+    return market_service.compare_mandis(
+        commodity=commodity,
+        origin_district=origin_district,
+        quantity_quintals=quantity_quintals,
+        transport_rate_per_qtl_per_100km=transport_rate_per_100km,
+    )
 
 
 @router.get("/forecast", response_model=HoldSellAdvice)
