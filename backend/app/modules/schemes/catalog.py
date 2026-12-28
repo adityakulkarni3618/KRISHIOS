@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from app.core.provenance import Provenance
 
@@ -211,6 +213,160 @@ class SchemesService:
             if sid == target or target in sid:
                 return GovernmentScheme(**s)
         return None
+
+
+POCRA_DISTRICTS: set[str] = {
+    "amravati",
+    "akola",
+    "yavatmal",
+    "washim",
+    "buldhana",
+    "wardha",
+    "aurangabad",
+    "chhatrapati sambhajinagar",
+    "jalna",
+    "beed",
+    "latur",
+    "osmanabad",
+    "dharashiv",
+    "nanded",
+    "parbhani",
+    "hingoli",
+    "jalgaon",
+}
+
+
+class SchemeMatchInput(BaseModel):
+    district: str = Field(default="Nashik", min_length=2)
+    area_hectares: float = Field(default=1.5, gt=0, le=10000)
+    irrigation_source: str | None = None
+    crop: str | None = None
+    has_land_record_7_12: bool = True
+    is_tenant_farmer: bool = False
+    is_income_tax_payer: bool = False
+    needs_farm_pond_or_drip: bool = True
+    needs_crop_loan: bool = True
+
+
+class MatchedSchemeItem(BaseModel):
+    scheme: GovernmentScheme
+    eligibility_status: Literal["LIKELY_ELIGIBLE", "CHECK_VILLAGE_LIST", "NOT_ELIGIBLE"]
+    score: int
+    matched_reasons: list[str]
+    missing_criteria: list[str]
+
+
+class SchemeMatchResponse(BaseModel):
+    profile_summary: SchemeMatchInput
+    eligible_count: int
+    total_evaluated: int
+    results: list[MatchedSchemeItem]
+    matching_provenance: Provenance = Provenance.ESTIMATED
+    catalog_provenance: Provenance = Provenance.CURATED_REFERENCE
+    disclaimer: str
+
+
+def evaluate_scheme_eligibility(profile: SchemeMatchInput, catalog: list[dict] | None = None) -> SchemeMatchResponse:
+    items = catalog if catalog is not None else SCHEMES_CATALOG
+    dist_low = profile.district.strip().lower()
+    has_drip_or_pond_need = profile.needs_farm_pond_or_drip or (
+        (profile.irrigation_source or "").lower() in {"", "rainfed", "none", "monsoon"}
+    )
+
+    matched: list[MatchedSchemeItem] = []
+    for raw in items:
+        scheme = GovernmentScheme(**raw)
+        sid = scheme.id
+        reasons: list[str] = []
+        missing: list[str] = []
+        status: Literal["LIKELY_ELIGIBLE", "CHECK_VILLAGE_LIST", "NOT_ELIGIBLE"] = "LIKELY_ELIGIBLE"
+        score = 50
+
+        if sid == "SCH-PM-KISAN":
+            if profile.has_land_record_7_12 and not profile.is_income_tax_payer:
+                reasons.append("Cultivable landholding (7/12) present and non-income-tax-payer status.")
+                score = 95
+            else:
+                if not profile.has_land_record_7_12:
+                    missing.append("Requires cultivable land in farmer's name (7/12 extract).")
+                if profile.is_income_tax_payer:
+                    missing.append("Excludes income tax paying individuals.")
+                status = "NOT_ELIGIBLE"
+                score = 10
+
+        elif sid == "SCH-PMFBY":
+            if profile.has_land_record_7_12 or profile.is_tenant_farmer:
+                reasons.append("Covers both landholder and tenant farmers for notified crops (₹1 Maharashtra token).")
+                if profile.crop:
+                    reasons.append(f"Ensure '{profile.crop}' sowing is recorded in e-Pik Pahani before seasonal cutoff.")
+                score = 90
+            else:
+                missing.append("Requires 7/12 land record or registered tenancy agreement.")
+                status = "NOT_ELIGIBLE"
+                score = 15
+
+        elif sid == "SCH-POCRA":
+            if dist_low in POCRA_DISTRICTS:
+                reasons.append(f"{profile.district} is within the PoCRA project region.")
+                if profile.area_hectares <= 2.0:
+                    reasons.append("Small/marginal holding (<= 2.0 ha) qualifies for priority 50%-75% subsidy.")
+                    score = 88
+                else:
+                    reasons.append("Holding > 2.0 ha; confirm category subsidy cap at MahaPoCRA portal.")
+                    score = 72
+                if has_drip_or_pond_need:
+                    reasons.append("Matches water harvesting / micro-irrigation need.")
+                status = "CHECK_VILLAGE_LIST"
+            else:
+                missing.append(f"{profile.district} is outside the 5,142 notified PoCRA villages (primarily Vidarbha/Marathwada/Jalgaon).")
+                status = "NOT_ELIGIBLE"
+                score = 12
+
+        elif sid == "SCH-SHET-TALE":
+            if profile.area_hectares >= 0.60:
+                reasons.append(f"Landholding ({profile.area_hectares} ha) meets the 0.60 ha minimum requirement.")
+                score = 85 if has_drip_or_pond_need else 70
+                if has_drip_or_pond_need:
+                    reasons.append("Supports protective irrigation via plastic-lined farm pond.")
+            else:
+                missing.append(f"Minimum 0.60 ha required (profile has {profile.area_hectares} ha).")
+                status = "NOT_ELIGIBLE"
+                score = 15
+
+        elif sid == "SCH-SHC":
+            reasons.append("Open to all operational farmers for free 12-parameter soil testing every 3 years.")
+            score = 82
+
+        elif sid == "SCH-KCC":
+            if profile.has_land_record_7_12 or profile.is_tenant_farmer:
+                reasons.append("Eligible as owner cultivator or tenant farmer for up to ₹3 lakh crop credit at 4% (0% Maharashtra prompt subvention).")
+                score = 92 if profile.needs_crop_loan else 75
+            else:
+                missing.append("Requires land record or tenancy/SHG documentation.")
+                status = "NOT_ELIGIBLE"
+                score = 20
+
+        matched.append(
+            MatchedSchemeItem(
+                scheme=scheme,
+                eligibility_status=status,
+                score=score,
+                matched_reasons=reasons,
+                missing_criteria=missing,
+            )
+        )
+
+    order = {"LIKELY_ELIGIBLE": 0, "CHECK_VILLAGE_LIST": 1, "NOT_ELIGIBLE": 2}
+    matched.sort(key=lambda m: (order[m.eligibility_status], -m.score))
+    eligible_count = sum(1 for m in matched if m.eligibility_status in ("LIKELY_ELIGIBLE", "CHECK_VILLAGE_LIST"))
+
+    return SchemeMatchResponse(
+        profile_summary=profile,
+        eligible_count=eligible_count,
+        total_evaluated=len(matched),
+        results=matched,
+        disclaimer="Preliminary rule-based eligibility check only. Final approval rests solely with official government revenue and agriculture authorities.",
+    )
 
 
 schemes_service = SchemesService()
