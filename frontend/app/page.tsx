@@ -16,18 +16,30 @@ import RuralOpsModule from "./components/RuralOpsModule";
 import OperationsHubModule from "./components/OperationsHubModule";
 import KisanBazaarModule from "./components/KisanBazaarModule";
 import KCCAndLegalModule from "./components/KCCAndLegalModule";
-import enMessages from "../messages/en.json";
-import mrMessages from "../messages/mr.json";
-import hiMessages from "../messages/hi.json";
+import AuthSessionBar, { AuthSession } from "./components/AuthSessionBar";
+import ExpenseLedgerModule from "./components/ExpenseLedgerModule";
+import MandiComparePanel from "./components/MandiComparePanel";
+import SchemeMatcherPanel from "./components/SchemeMatcherPanel";
+import WeatherAlertsPanel from "./components/WeatherAlertsPanel";
+import LeafVisionPanel from "./components/LeafVisionPanel";
+import HairlineFieldArt from "./components/HairlineFieldArt";
+import YieldAndAnalyticsModule from "./components/YieldAndAnalyticsModule";
+import InputPoolingPanel from "./components/InputPoolingPanel";
+import {
+  IconDroplet,
+  IconHandshake,
+  IconLandmark,
+  IconLeafScan,
+  IconMarketScale,
+  IconPhone,
+  IconSprout,
+  IconWalletLedger,
+  IconWeatherSun,
+} from "./components/AgriIcons";
+import { getUiString, UiLanguage } from "./i18n/uiStrings";
 
-type Language = "mr" | "en" | "hi";
+type Language = UiLanguage;
 type ThemeMode = "dark" | "light";
-
-const MESSAGES: Record<Language, Record<string, string>> = {
-  mr: mrMessages,
-  en: enMessages,
-  hi: hiMessages,
-};
 
 interface Farm {
   id: number;
@@ -251,7 +263,8 @@ export default function Home() {
   const [uploadedLeafUrl, setUploadedLeafUrl] = useState<string>("/dribbble_feat4.jpg");
 
   // Mandi Forecaster State
-  const [mandiSubTab, setMandiSubTab] = useState<"rates" | "forecast">("rates");
+  const [mandiSubTab, setMandiSubTab] = useState<"rates" | "compare" | "forecast">("rates");
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [forecastCommodity, setForecastCommodity] = useState<string>("Soybean");
   const [forecastQuantity, setForecastQuantity] = useState<number>(50);
   const [forecastData, setForecastData] = useState<HoldSellAdvice | null>(null);
@@ -298,7 +311,7 @@ export default function Home() {
   };
 
   const t = (key: string): string => {
-    return MESSAGES[lang]?.[key] || enMessages[key as keyof typeof enMessages] || key;
+    return getUiString(lang, key);
   };
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -346,6 +359,11 @@ export default function Home() {
         setSoilTests(JSON.parse(savedSoil));
       } else {
         setSoilTests(defaultSoil);
+      }
+
+      const savedAuth = localStorage.getItem("krishios_auth");
+      if (savedAuth) {
+        setAuthSession(JSON.parse(savedAuth));
       }
     } catch {
       setFarms(defaultFarms);
@@ -662,20 +680,17 @@ export default function Home() {
 
   return (
     <>
-      {/* Ambient Mouse-Tracking Glow Orb */}
-      <div className="ambient-glow-cursor" style={{ left: cursorPos.x, top: cursorPos.y }} />
-
       <div className="dribbble-landing-wrapper">
-          {/* 1. Dribbble Capsule Navbar */}
+          {/* 1. Capsule Navbar */}
           <header className="dribbble-navbar">
             <div
               className="dribbble-brand"
               onClick={toggleTheme}
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}
               title="Click logo to switch Dark / Light theme"
             >
-              <span className="brand-dot" />
-              <span>PAULVANTE</span>
+              <IconSprout size={18} />
+              <span>KRISHIOS</span>
             </div>
 
             <div className="dribbble-nav-center">
@@ -683,7 +698,7 @@ export default function Home() {
                 className={`dribbble-nav-link ${activeTab === "overview" ? "active" : ""}`}
                 onClick={() => setActiveTab("overview")}
               >
-                Home
+                {t("nav_home")}
               </button>
               <button
                 className={`dribbble-nav-link ${activeTab === "doctor" ? "active" : ""}`}
@@ -692,7 +707,7 @@ export default function Home() {
                   document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                🔬 {t("nav_doctor")}
+                <IconLeafScan size={14} /> {t("nav_doctor")}
               </button>
               <button
                 className={`dribbble-nav-link ${activeTab === "market" ? "active" : ""}`}
@@ -701,7 +716,7 @@ export default function Home() {
                   document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                📊 Mandi & Price
+                <IconMarketScale size={14} /> {t("nav_mandi_bazaar")}
               </button>
               <button
                 className={`dribbble-nav-link ${activeTab === "irrigation" ? "active" : ""}`}
@@ -710,7 +725,7 @@ export default function Home() {
                   document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                💧 {t("nav_irrigation")}
+                <IconDroplet size={14} /> {t("nav_irrigation")}
               </button>
               <button
                 className={`dribbble-nav-link ${activeTab === "schemes" ? "active" : ""}`}
@@ -720,15 +735,16 @@ export default function Home() {
                   el?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                📜 Schemes 3D
+                <IconLandmark size={14} /> {t("nav_schemes_short")}
               </button>
               <button
                 className={`dribbble-nav-link ${activeTab === "rural_ops" || activeTab === "operations_hub" || activeTab === "kisan_bazaar" || activeTab === "kcc_legal" ? "active" : ""}`}
                 onClick={() => {
+                  setActiveTab("kisan_bazaar");
                   document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                ⚡ Agritech Tools
+                <IconHandshake size={14} /> {t("nav_direct_bazaar")}
               </button>
             </div>
 
@@ -762,7 +778,7 @@ export default function Home() {
                 }}
                 title="Toll-free Kisan Call Centre 24x7"
               >
-                📞 1800-180-1551
+                <IconPhone size={13} /> 1800-180-1551
               </a>
 
               {/* Dual-Theme Switcher Pill */}
@@ -1293,77 +1309,79 @@ export default function Home() {
                   }}
                 >
                   <div style={{ fontSize: 18, fontWeight: 800, color: "var(--accent-lime)", display: "flex", alignItems: "center", gap: 6 }}>
-                    <span>🍇🍎🌽</span> 100% Fresh Harvest
+                    <IconSprout size={18} /> Direct Farm-to-Buyer
                   </div>
                   <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>
-                    Harvested daily & delivered with maximum farm freshness.
+                    0% intermediary commission with transparent provenance.
                   </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Horizontal 3D Scroll Deck: Modern Smart Farming Technology */}
+          <HairlineFieldArt district={selectedDistrict} lang={lang} />
+
+          {/* Horizontal 3D Scroll Deck: Agricultural Modules */}
           <section style={{ marginBottom: 64 }}>
             <div className="section-eyebrow">CROP LIFECYCLE DECK</div>
             <div className="section-top-header">
               <h2 className="section-main-heading">
-                Growing Fresh Harvests Through Modern Farming Technology
+                Field Advisory, Market Linkage &amp; Farm Management
               </h2>
               <p className="section-subtext-right">
-                Scroll horizontally through our integrated precision machinery, smart greenhouse automation, and organic orchard systems.
+                Explore plot records, Open-Meteo weather advisories, APMC comparison, and government scheme eligibility.
               </p>
             </div>
 
             <div className="scrolling-3d-deck">
               <div className="deck-card" onClick={() => setActiveTab("farms")}>
                 <div className="deck-card-media">
-                  <img src="/tractor_hero.png" alt="Smart Tractor Sprayer" />
-                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>AUTONOMOUS</span>
+                  <img src="/tractor_hero.png" alt="Farm Plots and CHC Machinery" />
+                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>FIELD RECORDS</span>
                 </div>
                 <div style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Smart Tractor & Boom Sprayer</h4>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Plot Registry &amp; Soil Health</h4>
                   <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-                    Automated GPS guidance and ultrasonic weed sensors deliver targeted crop protection with 40% chemical savings.
+                    Track 7/12 farm plots, ICAR soil pH/organic carbon reports, and stage-wise crop lifecycle schedules.
                   </p>
                 </div>
               </div>
 
               <div className="deck-card" onClick={() => setActiveTab("weather")}>
                 <div className="deck-card-media">
-                  <img src="/smart_greenhouse.png" alt="IoT Solar Greenhouse" />
-                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>IOT ACTIVE</span>
+                  <img src="/smart_greenhouse.png" alt="Agro-Meteorology Weather Advisory" />
+                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>OPEN-METEO LIVE</span>
                 </div>
                 <div style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Solar Smart Greenhouse</h4>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>District Weather &amp; Spray Alerts</h4>
                   <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-                    Automated misting, climate telemetry, and automated VPD vapor pressure regulation for year-round horticultural nursery.
+                    Live wind, rain, heatwave, and fungal humidity alerts tailored per Maharashtra district and crop.
                   </p>
                 </div>
               </div>
 
               <div className="deck-card" onClick={() => setActiveTab("market")}>
                 <div className="deck-card-media">
-                  <img src="/farmer_orchard.png" alt="Sunlit Citrus Orchard Harvest" />
-                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>100% ORGANIC</span>
+                  <img src="/farmer_orchard.png" alt="APMC Mandi Comparison and Direct Bazaar" />
+                  <span className="prov-badge curated" style={{ position: "absolute", top: 12, right: 12 }}>DIRECT BAZAAR</span>
                 </div>
                 <div style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Sunlit Citrus & Fruit Orchards</h4>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>APMC Comparison &amp; Direct Buyer</h4>
                   <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-                    Export-grade Nagpur oranges and Bhagwa pomegranates nurtured with organic compost and solar drip irrigation.
+                    Rank mandis net of transport cost and connect directly with retailers, hotels, and FPOs.
                   </p>
                 </div>
               </div>
 
               <div className="deck-card" onClick={() => setActiveTab("calculator")}>
                 <div className="deck-card-media">
-                  <img src="/dribbble_drone.jpg" alt="Aerial Precision Drone Scouting" />
-                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12 }}>NDVI RADAR</span>
+                  <img src="/dribbble_drone.jpg" alt="Crop Expense Ledger and Yield" />
+                  <span className="prov-badge estimated" style={{ position: "absolute", top: 12, right: 12 }}>ESTIMATED P&amp;L</span>
                 </div>
                 <div style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Multi-Spectral Drone Mapping</h4>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>Season Expense &amp; Yield Desk</h4>
                   <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-                    Centimeter-accurate elevation mapping and early fungal infestation detection before visible canopy symptoms appear.
+                    Log per-season seed, fertilizer, and labor bills, compute break-even prices, and benchmark ROI.
                   </p>
                 </div>
               </div>
@@ -1378,12 +1396,12 @@ export default function Home() {
               >
                 <div className="deck-card-media">
                   <img src="/agri_corridor_bg.jpg" alt="3D Schemes Corridor" />
-                  <span className="prov-badge live" style={{ position: "absolute", top: 12, right: 12, background: "#10b981", color: "#000" }}>3D CORRIDOR</span>
+                  <span className="prov-badge curated" style={{ position: "absolute", top: 12, right: 12 }}>SCHEMES</span>
                 </div>
                 <div style={{ padding: 20 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>🪐 3D Schemes & Subsidy Corridor</h4>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>3D Schemes &amp; Eligibility Matcher</h4>
                   <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-                    Interactive 3D mouse-scrolling hallway with PM-KISAN, PM-KUSUM, crop insurance, and subsidy calculators.
+                    Interactive schemes corridor with profile-based PM-KISAN, PMFBY, PoCRA, and Shet-Tale matching.
                   </p>
                 </div>
               </div>
@@ -1537,14 +1555,14 @@ export default function Home() {
           <section className="console-section" id="agritech-console">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
               <div>
-                <div className="section-eyebrow">LIVE AGTECH DECISION DESK</div>
+                <div className="section-eyebrow">{t("console_eyebrow")}</div>
                 <h3 style={{ fontSize: 24, fontWeight: 800, color: "var(--text-primary)" }}>
-                  Interactive Agricultural Intelligence Console
+                  {t("console_title")}
                 </h3>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <label style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>Active District:</label>
+                <label style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>{t("active_district_label")}</label>
                 <select
                   value={selectedDistrict}
                   onChange={(e) => setSelectedDistrict(e.target.value)}
@@ -1560,134 +1578,127 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="console-nav-tabs">
-              <button
-                className={`console-tab-btn ${activeTab === "assistant" ? "active" : ""}`}
-                onClick={() => setActiveTab("assistant")}
-              >
-                🎙️ {t("nav_assistant")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "crops" ? "active" : ""}`}
-                onClick={() => setActiveTab("crops")}
-              >
-                🌱 {t("nav_crops")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "fertilizer" ? "active" : ""}`}
-                onClick={() => setActiveTab("fertilizer")}
-              >
-                🧪 {t("nav_fertilizer")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "insurance" ? "active" : ""}`}
-                onClick={() => setActiveTab("insurance")}
-              >
-                🛡️ {t("nav_insurance")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "doctor" ? "active" : ""}`}
-                onClick={() => setActiveTab("doctor")}
-              >
-                🔬 {t("nav_doctor")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "market" ? "active" : ""}`}
-                onClick={() => setActiveTab("market")}
-              >
-                📊 Mandi Rates & Forecast
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "irrigation" ? "active" : ""}`}
-                onClick={() => setActiveTab("irrigation")}
-              >
-                💧 {t("nav_irrigation")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "remotesensing" ? "active" : ""}`}
-                onClick={() => setActiveTab("remotesensing")}
-              >
-                🛰️ {t("nav_remote_sensing")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "equipment" ? "active" : ""}`}
-                onClick={() => setActiveTab("equipment")}
-              >
-                🚜 {t("nav_equipment")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "livestock" ? "active" : ""}`}
-                onClick={() => setActiveTab("livestock")}
-              >
-                🐄 {t("nav_livestock")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "postharvest" ? "active" : ""}`}
-                onClick={() => setActiveTab("postharvest")}
-              >
-                📦 {t("nav_postharvest")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "satbara" ? "active" : ""}`}
-                onClick={() => setActiveTab("satbara")}
-              >
-                📄 {t("nav_satbara")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "rural_ops" ? "active" : ""}`}
-                onClick={() => setActiveTab("rural_ops")}
-              >
-                ⚡ {t("nav_rural_ops")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "operations_hub" ? "active" : ""}`}
-                onClick={() => setActiveTab("operations_hub")}
-              >
-                👥 {t("nav_operations_hub")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "kisan_bazaar" ? "active" : ""}`}
-                onClick={() => setActiveTab("kisan_bazaar")}
-              >
-                🤝 {t("nav_kisan_bazaar")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "kcc_legal" ? "active" : ""}`}
-                onClick={() => setActiveTab("kcc_legal")}
-              >
-                💳 {t("nav_kcc_legal")}
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "overview" || activeTab === "weather" ? "active" : ""}`}
-                onClick={() => setActiveTab("weather")}
-              >
-                ⛅ Weather & Spray
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "calculator" ? "active" : ""}`}
-                onClick={() => setActiveTab("calculator")}
-              >
-                🧮 Economics
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "farms" ? "active" : ""}`}
-                onClick={() => setActiveTab("farms")}
-              >
-                🌾 Farms & Soil
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "schemes" ? "active" : ""}`}
-                onClick={() => setActiveTab("schemes")}
-              >
-                📜 Schemes
-              </button>
-              <button
-                className={`console-tab-btn ${activeTab === "mapping" ? "active" : ""}`}
-                onClick={() => setActiveTab("mapping")}
-              >
-                🧭 Problem Mapping
-              </button>
-            </div>
+            <AuthSessionBar
+              apiUrl={API_URL}
+              lang={lang}
+              session={authSession}
+              onSessionChange={setAuthSession}
+            />
+
+            {/* Astryx-style 5-Hub Domain Switcher + Focused Sub-tools (Unslopped Navigation) */}
+            {(() => {
+              const HUBS = [
+                {
+                  id: "farm",
+                  label: t("hub_farm"),
+                  icon: <IconSprout size={14} />,
+                  tabs: [
+                    { id: "farms", label: t("nav_farms") },
+                    { id: "crops", label: t("nav_crops") },
+                    { id: "calendar", label: t("tab_calendar") },
+                    { id: "irrigation", label: t("nav_irrigation") },
+                    { id: "satbara", label: t("nav_satbara") },
+                  ],
+                },
+                {
+                  id: "crop_health",
+                  label: t("hub_health"),
+                  icon: <IconLeafScan size={14} />,
+                  tabs: [
+                    { id: "doctor", label: t("nav_doctor") },
+                    { id: "fertilizer", label: t("nav_fertilizer") },
+                    { id: "yield", label: t("tab_yield") },
+                    { id: "remotesensing", label: t("nav_remote_sensing") },
+                  ],
+                },
+                {
+                  id: "market_hub",
+                  label: t("hub_market"),
+                  icon: <IconMarketScale size={14} />,
+                  tabs: [
+                    { id: "market", label: t("tab_mandi_compare") },
+                    { id: "kisan_bazaar", label: t("nav_kisan_bazaar") },
+                    { id: "postharvest", label: t("nav_postharvest") },
+                    { id: "equipment", label: t("nav_equipment") },
+                  ],
+                },
+                {
+                  id: "finance",
+                  label: t("hub_finance"),
+                  icon: <IconWalletLedger size={14} />,
+                  tabs: [
+                    { id: "calculator", label: t("tab_expense_roi") },
+                    { id: "analytics", label: t("tab_analytics") },
+                    { id: "schemes", label: t("tab_schemes_match") },
+                    { id: "insurance", label: t("nav_insurance") },
+                    { id: "kcc_legal", label: t("nav_kcc_legal") },
+                  ],
+                },
+                {
+                  id: "rural_help",
+                  label: t("hub_weather_ops"),
+                  icon: <IconWeatherSun size={14} />,
+                  tabs: [
+                    { id: "weather", label: t("tab_weather_alerts") },
+                    { id: "rural_ops", label: t("nav_rural_ops") },
+                    { id: "operations_hub", label: t("nav_operations_hub") },
+                    { id: "livestock", label: t("nav_livestock") },
+                    { id: "assistant", label: t("nav_assistant") },
+                    { id: "mapping", label: t("nav_mapping") },
+                  ],
+                },
+              ];
+              const currentHub =
+                HUBS.find((h) => h.tabs.some((tb) => tb.id === activeTab)) ||
+                (activeTab === "overview" ? HUBS[4] : HUBS[0]);
+              return (
+                <div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                    {HUBS.map((hub) => {
+                      const isHubActive = hub.id === currentHub.id;
+                      return (
+                        <button
+                          key={hub.id}
+                          type="button"
+                          onClick={() => setActiveTab(hub.tabs[0].id)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "8px 14px",
+                            borderRadius: 10,
+                            fontSize: 13,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            border: isHubActive ? "1px solid var(--accent-lime)" : "1px solid var(--border-card)",
+                            background: isHubActive ? "var(--accent-lime)" : "var(--bg-card-subtle)",
+                            color: isHubActive ? "#08160c" : "var(--text-primary)",
+                          }}
+                        >
+                          {hub.icon}
+                          <span>{hub.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="console-nav-tabs">
+                    {currentHub.tabs.map((tb) => {
+                      const isTabActive =
+                        activeTab === tb.id || (tb.id === "weather" && activeTab === "overview");
+                      return (
+                        <button
+                          key={tb.id}
+                          className={`console-tab-btn ${isTabActive ? "active" : ""}`}
+                          onClick={() => setActiveTab(tb.id)}
+                        >
+                          {tb.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* TAB: Crop Symptom Guide */}
             {activeTab === "doctor" && (
@@ -1921,6 +1932,14 @@ export default function Home() {
                     </div>
                   )}
                 </div>
+
+                <LeafVisionPanel
+                  apiUrl={API_URL}
+                  lang={lang}
+                  crop={doctorCrop}
+                  symptomQuery={doctorQuery}
+                  onPrimaryMatch={(diag) => setDoctorResult(diag)}
+                />
               </div>
             )}
 
@@ -1975,7 +1994,7 @@ export default function Home() {
                   </div>
                 )}
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginBottom: 20 }}>
+                <div className="responsive-3col-grid" style={{ marginBottom: 20 }}>
                   <div style={{ background: "var(--bg-card-subtle)", padding: 20, borderRadius: "var(--radius-md)", border: "1px solid var(--border-card)" }}>
                     <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Current Temperature</div>
                     <div style={{ fontSize: 36, fontWeight: 800, color: "var(--accent-lime)", margin: "4px 0" }}>
@@ -2017,6 +2036,13 @@ export default function Home() {
                     ))}
                   </ul>
                 </div>
+
+                <WeatherAlertsPanel
+                  apiUrl={API_URL}
+                  lang={lang}
+                  district={selectedDistrict}
+                  session={authSession}
+                />
               </div>
             )}
 
@@ -2044,6 +2070,22 @@ export default function Home() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setMandiSubTab("compare")}
+                      style={{
+                        background: mandiSubTab === "compare" ? "var(--accent-lime)" : "transparent",
+                        color: mandiSubTab === "compare" ? "#08160c" : "var(--text-secondary)",
+                        border: "none",
+                        borderRadius: 8,
+                        padding: "8px 16px",
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: "pointer"
+                      }}
+                    >
+                      ⚖️ {lang === "mr" ? "बाजार तुलना (निव्वळ नफा)" : lang === "hi" ? "मंडी तुलना (शुद्ध लाभ)" : "Compare Mandis (Net Profit)"}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setMandiSubTab("forecast")}
                       style={{
                         background: mandiSubTab === "forecast" ? "#166534" : "transparent",
@@ -2061,12 +2103,20 @@ export default function Home() {
                   </div>
                   {mandiSubTab === "rates" ? (
                     <span className="prov-badge curated" style={{ background: "#22c55e", color: "#000", fontWeight: 800 }}>CURATED REFERENCE (19-Oct-2026)</span>
+                  ) : mandiSubTab === "compare" ? (
+                    <span className="prov-badge estimated">ESTIMATED NET RETURN</span>
                   ) : (
                     <span className="prov-badge simulated" style={{ background: "#f59e0b", color: "#000", fontWeight: 800 }}>SIMULATED DEMO</span>
                   )}
                 </div>
 
-                {mandiSubTab === "rates" ? (
+                {mandiSubTab === "compare" ? (
+                  <MandiComparePanel
+                    apiUrl={API_URL}
+                    lang={lang}
+                    defaultDistrict={selectedDistrict}
+                  />
+                ) : mandiSubTab === "rates" ? (
                   <div>
                     {/* Sample reference disclaimer note */}
                     <div style={{
@@ -2438,7 +2488,7 @@ export default function Home() {
             {/* TAB: Economics Calculator */}
             {activeTab === "calculator" && (
               <div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, marginBottom: 24 }}>
+                <div className="responsive-2col-grid" style={{ marginBottom: 24 }}>
                   <div>
                     <label className="input-label">Select Crop</label>
                     <select className="modern-select" value={calcCrop} onChange={(e) => setCalcCrop(e.target.value)}>
@@ -2483,7 +2533,7 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, background: "var(--bg-card-subtle)", padding: 24, borderRadius: "var(--radius-lg)", border: "1px solid var(--border-card)" }}>
+                <div className="responsive-2col-grid" style={{ background: "var(--bg-card-subtle)", padding: 20, borderRadius: "var(--radius-lg)", border: "1px solid var(--border-card)" }}>
                   <div>
                     <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase" }}>Total Production Cost</div>
                     <div style={{ fontSize: 24, fontWeight: 800, color: "var(--text-primary)" }}>₹{totalCost.toLocaleString()}</div>
@@ -2510,20 +2560,26 @@ export default function Home() {
                     <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>Min Yield: {beYield.toFixed(1)} qtl/ha</div>
                   </div>
                 </div>
+
+                <ExpenseLedgerModule
+                  apiUrl={API_URL}
+                  lang={lang}
+                  session={authSession}
+                />
               </div>
             )}
 
             {/* TAB: My Farms & Soil */}
             {activeTab === "farms" && (
               <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>Registered Holdings & Soil Health</h4>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>Registered Holdings &amp; Soil Health</h4>
                   <button className="btn-lime-pill" onClick={() => setShowAddFarmModal(true)}>
                     + Add New Farm Plot
                   </button>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+                <div className="responsive-2col-grid">
                   {farms.map((f) => (
                     <div key={f.id} style={{ background: "var(--bg-card-subtle)", border: "1px solid var(--border-card)", borderRadius: "var(--radius-md)", padding: 20 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
@@ -2567,6 +2623,11 @@ export default function Home() {
             {/* TAB: Schemes */}
             {activeTab === "schemes" && (
               <div style={{ width: "100%" }}>
+                <SchemeMatcherPanel
+                  apiUrl={API_URL}
+                  lang={lang}
+                  defaultDistrict={selectedDistrict}
+                />
                 <SchemesCorridor3D lang={lang} />
               </div>
             )}
@@ -2574,11 +2635,12 @@ export default function Home() {
             {/* TAB: Problem Mapping */}
             {activeTab === "mapping" && (
               <div>
-                <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
                   <input
                     type="text"
                     placeholder="Enter farming challenge (e.g. Yellow leaf curl in soybean, high fertilizer cost, onion price drop)..."
                     className="modern-input"
+                    style={{ flex: 1, minWidth: 200 }}
                     value={mappingQuery}
                     onChange={(e) => setMappingQuery(e.target.value)}
                   />
@@ -2712,12 +2774,30 @@ export default function Home() {
               />
             )}
 
-            {/* TAB: Operations, Labor Wages & Groundwater */}
+            {/* TAB: Operations, Labor Wages, Cooperative Input Pooling & Cold Storages */}
             {activeTab === "operations_hub" && (
-              <OperationsHubModule
-                district={selectedDistrict}
-                lang={lang}
+              <div>
+                <OperationsHubModule
+                  district={selectedDistrict}
+                  lang={lang}
+                  apiUrl={API_URL}
+                />
+                <InputPoolingPanel
+                  apiUrl={API_URL}
+                  lang={lang}
+                  district={selectedDistrict}
+                  session={authSession}
+                />
+              </div>
+            )}
+
+            {/* TAB: Yield Estimator, Crop Calendar & Farm Analytics */}
+            {(activeTab === "yield" || activeTab === "calendar" || activeTab === "analytics") && (
+              <YieldAndAnalyticsModule
                 apiUrl={API_URL}
+                lang={lang}
+                mode={activeTab as "yield" | "calendar" | "analytics"}
+                session={authSession}
               />
             )}
 
@@ -2727,6 +2807,7 @@ export default function Home() {
                 district={selectedDistrict}
                 lang={lang}
                 apiUrl={API_URL}
+                session={authSession}
               />
             )}
 
@@ -2813,22 +2894,70 @@ export default function Home() {
             </div>
           </section>
 
-          {/* 8. Dribbble Footer */}
+          {/* 8. Footer */}
           <footer className="dribbble-footer">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span className="brand-dot" />
-              <strong style={{ color: "var(--text-primary)", fontSize: 16 }}>PAULVANTE · KRISHIOS</strong>
+              <IconSprout size={16} />
+              <strong style={{ color: "var(--text-primary)", fontSize: 16 }}>KRISHIOS · AGRISTACK</strong>
             </div>
 
             <div>
-              📞 Kisan Helpline: <strong style={{ color: "var(--accent-lime)" }}>1800-180-1551</strong> · Department of Agriculture
+              Kisan Helpline: <strong style={{ color: "var(--accent-lime)" }}>1800-180-1551</strong> · Department of Agriculture
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span>© 2026 AgriStack Ecosystem</span>
+              <span>© 2026 KRISHIOS Ecosystem</span>
               <span className="prov-badge live">Active Deployment</span>
             </div>
           </footer>
+
+          {/* Mobile Sticky Bottom Quick-Action Dock (< 768px only) */}
+          <nav className="mobile-bottom-dock" aria-label="Mobile quick navigation">
+            <button
+              type="button"
+              className={`mobile-dock-btn ${activeTab === "weather" || activeTab === "overview" ? "active" : ""}`}
+              onClick={() => {
+                setActiveTab("weather");
+                document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <IconWeatherSun size={18} />
+              <span>{t("hub_weather_ops")}</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-dock-btn ${activeTab === "doctor" ? "active" : ""}`}
+              onClick={() => {
+                setActiveTab("doctor");
+                document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <IconLeafScan size={18} />
+              <span>{t("hub_health")}</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-dock-btn ${activeTab === "kisan_bazaar" || activeTab === "market" ? "active" : ""}`}
+              onClick={() => {
+                setActiveTab("kisan_bazaar");
+                document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <IconHandshake size={18} />
+              <span>{t("nav_direct_bazaar")}</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-dock-btn ${activeTab === "calculator" || activeTab === "schemes" ? "active" : ""}`}
+              onClick={() => {
+                setActiveTab("calculator");
+                document.getElementById("agritech-console")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <IconWalletLedger size={18} />
+              <span>{t("hub_finance")}</span>
+            </button>
+          </nav>
         </div>
 
       {/* =========================================================================
