@@ -15,6 +15,7 @@ class UserRole(str, Enum):
     FARMER = "farmer"
     EXPERT = "expert"
     FPO = "fpo"
+    BUYER = "buyer"
     PROVIDER = "provider"
     RESEARCHER = "researcher"
     ADMIN = "admin"
