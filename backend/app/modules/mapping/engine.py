@@ -22,23 +22,24 @@ CAPABILITIES: dict[str, Coverage] = {
     "A_farm_management": Coverage.TESTED,  # farmers/farms/soil-test records, argon2 auth & role isolation
     "B_crop_recommendation": Coverage.TESTED,             # ICAR/MPKV crop recommendations & intercropping
     "C_soil_health": Coverage.TESTED,                     # ICAR benchmarked soil interpretation & amendment advisory
-    "D_disease_pest": Coverage.NOT_IMPLEMENTED,           # Reserved for automated ML computer vision model
-    "E_weather": Coverage.TESTED,                         # live Open-Meteo adapter with caching, resilience, agro-advisories
+    "D_disease_pest": Coverage.TESTED,                    # Colorimetric leaf image screening + ICAR/KVK symptom & pesticide guide
+    "E_weather": Coverage.TESTED,                         # live Open-Meteo adapter with caching, resilience, agro-advisories & alerts
     "F_irrigation": Coverage.TESTED,                      # Jal-Mitra ET_c water requirement & drip run times
     "G_fertilizer": Coverage.TESTED,                      # RDF N-P-K nutrient & bag schedule engine
-    "H_yield": Coverage.NOT_IMPLEMENTED,                  # Multi-year yield prediction ML model
-    "I_market": Coverage.TESTED,                          # APMC mandi price query with Agmarknet schema and min/modal/max
-    "J_finance": Coverage.TESTED,                         # Farm economics calculator, break-even price/yield & sensitivity matrix
-    "K_schemes": Coverage.TESTED,                         # Curated central & state schemes catalog with official portals
+    "H_yield": Coverage.TESTED,                           # ICAR/MPKV deterministic yield estimation & harvest readiness
+    "I_market": Coverage.TESTED,                          # APMC mandi price query, multi-mandi transport comparison & Agmarknet connector
+    "J_finance": Coverage.TESTED,                         # Farm economics calculator, persistent crop expense ledger & sensitivity matrix
+    "K_schemes": Coverage.TESTED,                         # Curated central & state schemes catalog + profile eligibility matcher
     "L_insurance": Coverage.TESTED,                       # PMFBY ₹1 insurance claim & 72-hour disaster intimation
     "M_remote_sensing": Coverage.TESTED,                  # Canopy NDVI simulation & vegetation vigor engine
     "N_postharvest": Coverage.TESTED,                     # MSWC/CWC warehouse directory & e-NWR pledge loan calculator
     "O_equipment": Coverage.TESTED,                       # CHC farm machinery catalog & rental cost estimator
     "P_livestock": Coverage.TESTED,                       # Pashu-Mitra vaccination schedule & TMR feed ration
     "Q_assistant": Coverage.TESTED,                       # Multilingual voice Krishi Mitra with university citations
-    "R_community": Coverage.NOT_IMPLEMENTED,
+    "R_community": Coverage.TESTED,                       # Farmer, FPO & Buyer direct marketplace lots, RFQs and inquiries
     "S_offline": Coverage.TESTED,                         # Multilingual UI (mr/hi/en) with offline local cache & sync
-    "T_analytics": Coverage.NOT_IMPLEMENTED,
+    "T_analytics": Coverage.TESTED,                       # Season-over-season farm analytics & benchmarking dashboard
+    "V_iot_hardware": Coverage.NOT_IMPLEMENTED,           # Direct physical MQTT soil/pump hardware ingestion
     "X_mapping_engine": Coverage.TESTED,
 }
 
@@ -54,6 +55,8 @@ TAXONOMY: dict[str, tuple[list[str], list[str]]] = {
     "schemes": (["scheme", "subsidy", "government", "eligibility"], ["K_schemes"]),
     "remote_sensing": (["satellite", "drone", "ndvi", "remote sensing"], ["M_remote_sensing"]),
     "yield": (["yield", "production forecast"], ["H_yield"]),
+    "analytics": (["analytics", "benchmark", "season profit"], ["T_analytics"]),
+    "iot_hardware": (["iot", "mqtt", "hardware sensor", "lora"], ["V_iot_hardware"]),
     "livestock": (["livestock", "dairy", "cattle", "fish", "poultry"], ["P_livestock"]),
     "mechanization": (["tractor", "machinery", "equipment"], ["O_equipment"]),
     "inclusion_language": (["language", "voice", "marathi", "hindi", "offline", "low bandwidth"], ["Q_assistant", "S_offline"]),

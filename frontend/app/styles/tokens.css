@@ -1,0 +1,49 @@
+/* Astryx-inspired semantic design token layer for KRISHIOS */
+:root {
+  --surface-canvas: #08160c;
+  --surface-panel: #0f2214;
+  --surface-subtle: #142a19;
+  --surface-elevated: #1a3521;
+
+  --ink-primary: #f8fafc;
+  --ink-secondary: #9db5a3;
+  --ink-muted: #6e8775;
+
+  --accent-primary: #d4f936;
+  --accent-primary-ink: #08160c;
+  --accent-signal: #22c55e;
+  --accent-warn: #f59e0b;
+  --accent-danger: #ef4444;
+
+  --stroke-subtle: rgba(255, 255, 255, 0.09);
+  --stroke-strong: rgba(212, 249, 54, 0.34);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --radius-shell: 24px;
+}
+
+body.theme-govt-active,
+body.theme-light {
+  --surface-canvas: #f8fafc;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-elevated: #e2e8f0;
+
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+
+  --accent-primary: #166534;
+  --accent-primary-ink: #ffffff;
+  --stroke-subtle: #e2e8f0;
+  --stroke-strong: rgba(22, 101, 52, 0.3);
+}
