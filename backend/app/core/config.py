@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440
     demo_mode: bool = True
+    data_gov_in_api_key: str = ""
+    vision_api_key: str = ""
+    vision_api_url: str = ""
+    vision_model: str = ""
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

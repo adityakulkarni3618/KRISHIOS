@@ -10,7 +10,7 @@ class UserRegister(BaseModel):
     email: EmailStr | str = Field(min_length=5, max_length=120)
     password: str = Field(min_length=6, max_length=128)
     full_name: str = Field(default="", max_length=120)
-    role: Literal["farmer", "expert", "fpo", "provider", "researcher", "admin"] = "farmer"
+    role: Literal["farmer", "expert", "fpo", "buyer", "provider", "researcher", "admin"] = "farmer"
 
 
 class UserLogin(BaseModel):
