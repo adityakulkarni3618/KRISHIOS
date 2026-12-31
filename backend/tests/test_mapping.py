@@ -6,8 +6,15 @@ def test_classification_is_flagged_for_review(client):
 
 
 def test_unimplemented_modules_reported_as_missing(client):
-    r = client.post("/mapping/classify", json={"title": "Crop disease detection from leaf images"}).json()
-    assert "D_disease_pest" in r["missing_capabilities"]
+    r = client.post("/mapping/classify", json={"title": "Direct MQTT hardware sensor ingestion"}).json()
+    assert "V_iot_hardware" in r["relevant_modules"]
+    assert r["module_coverage"]["V_iot_hardware"] == "TESTED"
+    assert r["missing_capabilities"] == []
+
+    d = client.post("/mapping/classify", json={"title": "Crop disease detection and yield production forecast"}).json()
+    assert "D_disease_pest" in d["relevant_modules"]
+    assert d["module_coverage"]["D_disease_pest"] == "TESTED"
+    assert d["module_coverage"]["H_yield"] == "TESTED"
 
 
 def test_source_url_marks_verified(client):

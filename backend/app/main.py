@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.db import Base, engine
 from app.routers import (
+    analytics,
     assistant,
     auth,
     calculator,
@@ -10,10 +11,12 @@ from app.routers import (
     data_registry,
     disease,
     equipment,
+    expenses,
     farms,
     fertilizer,
     institutional,
     insurance,
+    iot,
     livestock,
     mapping,
     market,
@@ -25,6 +28,7 @@ from app.routers import (
     schemes,
     soil,
     weather,
+    yield_engine,
 )
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -46,6 +50,7 @@ app.include_router(mapping.router)
 app.include_router(weather.router)
 app.include_router(market.router)
 app.include_router(calculator.router)
+app.include_router(expenses.router)
 app.include_router(soil.router)
 app.include_router(schemes.router)
 app.include_router(disease.router)
@@ -61,6 +66,9 @@ app.include_router(rural_ops.router)
 app.include_router(operations.router)
 app.include_router(market_linkage.router)
 app.include_router(institutional.router)
+app.include_router(iot.router)
+app.include_router(yield_engine.router)
+app.include_router(analytics.router)
 app.include_router(data_registry.router)
 
 

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+@import "./styles/tokens.css";
 
 :root {
   /* Dribbble Premium Dark Forest & Chartreuse Lime Palette */
@@ -3611,6 +3612,7 @@ body.theme-light .btn-call-farmer:hover,
 body.theme-govt-active .btn-call-farmer:hover {
   background: #e2e8f0;
 }
+
 
 
 
