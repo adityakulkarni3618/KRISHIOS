@@ -16,6 +16,7 @@ from app.routers import (
     fertilizer,
     institutional,
     insurance,
+    iot,
     livestock,
     mapping,
     market,
@@ -65,6 +66,7 @@ app.include_router(rural_ops.router)
 app.include_router(operations.router)
 app.include_router(market_linkage.router)
 app.include_router(institutional.router)
+app.include_router(iot.router)
 app.include_router(yield_engine.router)
 app.include_router(analytics.router)
 app.include_router(data_registry.router)
