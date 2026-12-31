@@ -1,0 +1,18 @@
+{
+  "name": "KRISHIOS — Digital Agriculture Platform",
+  "short_name": "KRISHIOS",
+  "description": "Multilingual agriculture decision desk, mandi comparator, crop disease screening & direct farmer-to-buyer marketplace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08160c",
+  "theme_color": "#08160c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
