@@ -39,7 +39,7 @@ CAPABILITIES: dict[str, Coverage] = {
     "R_community": Coverage.TESTED,                       # Farmer, FPO & Buyer direct marketplace lots, RFQs and inquiries
     "S_offline": Coverage.TESTED,                         # Multilingual UI (mr/hi/en) with offline local cache & sync
     "T_analytics": Coverage.TESTED,                       # Season-over-season farm analytics & benchmarking dashboard
-    "V_iot_hardware": Coverage.NOT_IMPLEMENTED,           # Direct physical MQTT soil/pump hardware ingestion
+    "V_iot_hardware": Coverage.TESTED,                    # Authenticated IoT soil/tank/pump telemetry ingestion & alerts
     "X_mapping_engine": Coverage.TESTED,
 }
 

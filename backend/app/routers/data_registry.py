@@ -385,6 +385,17 @@ REGISTRY_CATALOG: List[DataRegistryItem] = [
         reviewer_status="Engineering Team",
         description="Persisted group input procurement pools for seeds, fertilizers, and drip kits.",
     ),
+    DataRegistryItem(
+        module_id="iot_telemetry",
+        module_name="IoT Soil & Pump Hardware Telemetry",
+        route_prefix="/iot",
+        data_origin="USER_PROVIDED",
+        provenance=Provenance.USER_PROVIDED,
+        source_url=None,
+        last_verified="2026-12-31",
+        reviewer_status="Engineering Team",
+        description="Device-key authenticated soil moisture, EC salinity, tank reserve & pump telemetry ingestion.",
+    ),
 ]
 
 
