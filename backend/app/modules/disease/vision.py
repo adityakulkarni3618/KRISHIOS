@@ -9,13 +9,16 @@ and explicitly declares `analysis_method="deterministic_colorimetric_heuristic"`
 from __future__ import annotations
 
 import base64
+import json
 import struct
 import zlib
 from typing import List, Optional
 
+import httpx
 import numpy as np
 from pydantic import BaseModel, Field
 
+from app.core.config import settings
 from app.core.provenance import Provenance
 from app.modules.disease.doctor import DISEASE_DATABASE, DiseaseDiagnosis
 
@@ -228,14 +231,121 @@ def decode_base64_image(image_base64: str) -> bytes:
     return base64.b64decode(payload, validate=True)
 
 
+def _try_external_vision_api(
+    image_bytes: bytes,
+    crop: Optional[str],
+    symptom_description: Optional[str],
+    metrics: ImageVisualMetrics,
+) -> ImageDiagnosisResponse | None:
+    """Call configured external multimodal/vision API (if VISION_API_KEY + VISION_API_URL are set)."""
+    api_key = (settings.vision_api_key or "").strip()
+    api_url = (settings.vision_api_url or "").strip()
+    if not api_key or not api_url:
+        return None
+
+    catalog_ids = [d.id for d in DISEASE_DATABASE]
+    b64 = base64.b64encode(image_bytes).decode("ascii")
+    prompt = (
+        f"Classify the crop leaf condition into one of {catalog_ids}. "
+        f"Crop hint: {crop or 'unknown'}. Symptom hint: {symptom_description or 'none'}. "
+        'Reply strictly in JSON: {"disease_id": "<id>", "confidence_pct": <0-100>, "reason": "<short reason>"}'
+    )
+    payload = {
+        "model": settings.vision_model or "vision-classifier",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                ],
+            }
+        ],
+        "temperature": 0.1,
+    }
+    try:
+        with httpx.Client(timeout=6.0) as client:
+            resp = client.post(
+                api_url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+            )
+            resp.raise_for_status()
+            body = resp.json()
+        raw_text = (
+            body.get("choices", [{}])[0].get("message", {}).get("content")
+            or body.get("disease_id")
+            or ""
+        )
+        parsed = json.loads(raw_text) if isinstance(raw_text, str) and raw_text.strip().startswith("{") else body
+        pred_id = str(parsed.get("disease_id", "")).strip()
+        conf = float(parsed.get("confidence_pct", 75.0))
+        reason = str(parsed.get("reason", "External vision classifier match"))
+        by_id = {d.id: d for d in DISEASE_DATABASE}
+        if pred_id not in by_id:
+            return None
+        primary = by_id[pred_id]
+        others = [d for d in DISEASE_DATABASE if d.id != pred_id][:2]
+        candidates = [
+            DiseaseCandidateScore(
+                disease_id=primary.id,
+                crop=primary.crop,
+                disease_name=primary.disease_name,
+                disease_name_mr=primary.disease_name_mr,
+                disease_name_hi=primary.disease_name_hi,
+                pathogen_type=primary.pathogen_type,
+                match_score_pct=min(99.0, max(1.0, round(conf, 1))),
+                matched_signals=[f"External Vision API: {reason}"],
+            )
+        ] + [
+            DiseaseCandidateScore(
+                disease_id=d.id,
+                crop=d.crop,
+                disease_name=d.disease_name,
+                disease_name_mr=d.disease_name_mr,
+                disease_name_hi=d.disease_name_hi,
+                pathogen_type=d.pathogen_type,
+                match_score_pct=15.0,
+                matched_signals=["Secondary ICAR/MPKV catalog reference"],
+            )
+            for d in others
+        ]
+        return ImageDiagnosisResponse(
+            primary_match=primary,
+            top_candidates=candidates,
+            visual_metrics=metrics,
+            analysis_method="external_vision_api",
+            provenance=Provenance.ESTIMATED,
+            requires_kvk_confirmation=True,
+            disclaimer=(
+                f"External vision model screening ({round(conf, 1)}% score). "
+                "Not a laboratory diagnosis. Confirm with your local KVK or crop expert before spraying."
+            ),
+            disclaimer_mr=(
+                f"बाह्य व्हिजन मॉडेल विश्लेषण ({round(conf, 1)}%). "
+                "हा प्रयोगशाळेतील अंतिम रोगनिदान नाही. फवारणीपूर्वी KVK तज्ज्ञांचा सल्ला घ्या."
+            ),
+            disclaimer_hi=(
+                f"बाहरी विज़न मॉडल विश्लेषण ({round(conf, 1)}%)। "
+                "यह प्रयोगशाला निदान नहीं है। छिड़काव से पहले KVK विशेषज्ञ से पुष्टि करें।"
+            ),
+        )
+    except Exception:
+        return None
+
+
 def analyze_leaf_image(
     image_bytes: bytes,
     crop: Optional[str] = None,
     symptom_description: Optional[str] = None,
 ) -> ImageDiagnosisResponse:
-    """Analyze a leaf photo using colorimetric lesion features + crop/symptom context."""
+    """Analyze a leaf photo using optional Vision API or deterministic colorimetric lesion features."""
     rgb = decode_image_to_rgb_array(image_bytes)
     metrics = extract_visual_metrics(rgb)
+
+    ext_res = _try_external_vision_api(image_bytes, crop, symptom_description, metrics)
+    if ext_res is not None:
+        return ext_res
 
     crop_q = (crop or "").strip().lower()
     text_q = (symptom_description or "").strip().lower()

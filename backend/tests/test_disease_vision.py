@@ -69,3 +69,67 @@ def test_pesticide_safety_guide_endpoint(client):
     assert len(items) == 2  # organic + chemical
     assert all(i["provenance"] == "CURATED_REFERENCE" for i in items)
     assert any(i["pre_harvest_interval_days"] > 0 for i in items)
+
+
+def test_external_vision_api_hook_and_fallback(client, monkeypatch):
+    from app.core.config import settings
+    import httpx
+
+    png = _make_solid_png(16, 16, (40, 140, 40))
+
+    class _FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"disease_id": "tomato-early-blight", "confidence_pct": 88.5, "reason": "Concentric target lesions"}'
+                        }
+                    }
+                ]
+            }
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return _FakeResp()
+
+    monkeypatch.setattr(settings, "vision_api_key", "test-key")
+    monkeypatch.setattr(settings, "vision_api_url", "https://vision.example.local/v1/chat/completions")
+    monkeypatch.setattr(httpx, "Client", _FakeClient)
+
+    r = client.post(
+        "/disease/diagnose-image",
+        files={"file": ("leaf.png", png, "image/png")},
+        data={"crop": "Tomato"},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["analysis_method"] == "external_vision_api"
+    assert data["primary_match"]["id"] == "tomato-early-blight"
+    assert data["top_candidates"][0]["match_score_pct"] == 88.5
+
+    # Fallback on upstream error
+    class _BrokenClient(_FakeClient):
+        def post(self, *args, **kwargs):
+            raise httpx.ConnectError("upstream down")
+
+    monkeypatch.setattr(httpx, "Client", _BrokenClient)
+    r2 = client.post(
+        "/disease/diagnose-image",
+        files={"file": ("leaf.png", png, "image/png")},
+        data={"crop": "Tomato"},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["analysis_method"] == "deterministic_colorimetric_heuristic"
