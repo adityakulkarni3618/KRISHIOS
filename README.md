@@ -3,7 +3,7 @@
 > Tailored for Maharashtra farmers, Farmer Producer Organizations (FPOs), and agricultural researchers.  
 > Native Multilingual Support: **Marathi (मराठी)**, **Hindi (हिन्दी)**, and **English (EN)**.
 
-[![Tests](https://img.shields.io/badge/pytest-73%2F73%20passing-brightgreen)](file:///backend/tests)
+[![Tests](https://img.shields.io/badge/pytest-backend%20suite-brightgreen)](file:///backend/tests)
 [![Frontend](https://img.shields.io/badge/Next.js-14.2.15-black)](file:///frontend)
 [![Backend](https://img.shields.io/badge/FastAPI-0.115.6-009688)](file:///backend)
 [![Provenance](https://img.shields.io/badge/Data%20Provenance-Enforced-blue)](#data-provenance-framework)

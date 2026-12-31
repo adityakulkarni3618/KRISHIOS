@@ -9,5 +9,6 @@
 | 5 Operations | Jal-Mitra ET_c irrigation (F), NPK split fertilizer (G), MSWC storage & e-NWR (N) | COMPLETED | `tests/test_fertilizer.py`, `tests/test_remote_sensing_postharvest.py` |
 | 6 Advanced | Canopy NDVI simulator (M), CHC equipment (O), PMFBY ₹1 insurance (L), Pashu-Mitra (P) | COMPLETED | `tests/test_equipment_livestock.py`, `tests/test_insurance.py`, `tests/test_remote_sensing_postharvest.py` |
 | 7 Competition adapter | 3D Schemes corridor, 7/12 Land record digitizer, Farm health card print | COMPLETED | `frontend/app/schemes/`, `frontend/app/components/SatbaraModule.tsx` |
-| 8 Field validation | Farmer interviews, Maharashtra university pilot validation | IN PROGRESS | On-ground FPO evaluation |
+| 8 Full-stack & Hardware | Yield predictor, Expense ledger, Direct Bazaar marketplace, Input pooling, IoT telemetry, PWA offline sync, Alembic initial migration, Vision hook | COMPLETED | `tests/test_yield_analytics_pooling.py`, `tests/test_marketplace.py`, `tests/test_iot.py`, `backend/alembic/versions/0001_initial_schema.py` |
+| 9 Field validation | Farmer interviews, Maharashtra university pilot validation | IN PROGRESS | On-ground FPO evaluation |
 
