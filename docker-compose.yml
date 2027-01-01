@@ -2,9 +2,9 @@ services:
   db:
     image: postgis/postgis:16-3.4
     environment:
-      POSTGRES_USER: agri
-      POSTGRES_PASSWORD: agri
-      POSTGRES_DB: krishios
+      POSTGRES_USER: ${POSTGRES_USER:-agri}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agri}
+      POSTGRES_DB: ${POSTGRES_DB:-krishios}
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
@@ -14,20 +14,34 @@ services:
       retries: 10
   backend:
     build: ./backend
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://agri:agri@db:5432/krishios
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://agri:agri@db:5432/krishios}
+      JWT_SECRET: ${JWT_SECRET:-krishios-local-compose-secret-change-in-live-env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      RUN_CREATE_ALL_ON_STARTUP: "false"
+      DEMO_MODE: ${DEMO_MODE:-true}
     ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
   frontend:
-    image: node:20-alpine
-    working_dir: /app
-    volumes: ["./frontend:/app"]
-    command: sh -c "npm install && npm run dev"
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports: ["3000:3000"]
-    depends_on: [backend]
+    depends_on:
+      backend:
+        condition: service_healthy
 volumes: { pgdata: {} }

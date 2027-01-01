@@ -25,6 +25,8 @@ import LeafVisionPanel from "./components/LeafVisionPanel";
 import HairlineFieldArt from "./components/HairlineFieldArt";
 import YieldAndAnalyticsModule from "./components/YieldAndAnalyticsModule";
 import InputPoolingPanel from "./components/InputPoolingPanel";
+import IoTTelemetryPanel from "./components/IoTTelemetryPanel";
+import { enqueueOfflineAction, flushOfflineQueue, readOfflineQueue } from "./lib/offlineSync";
 import {
   IconDroplet,
   IconHandshake,
@@ -265,6 +267,9 @@ export default function Home() {
   // Mandi Forecaster State
   const [mandiSubTab, setMandiSubTab] = useState<"rates" | "compare" | "forecast">("rates");
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [forecastCommodity, setForecastCommodity] = useState<string>("Soybean");
   const [forecastQuantity, setForecastQuantity] = useState<number>(50);
   const [forecastData, setForecastData] = useState<HoldSellAdvice | null>(null);
@@ -365,11 +370,82 @@ export default function Home() {
       if (savedAuth) {
         setAuthSession(JSON.parse(savedAuth));
       }
+      setPendingSyncCount(readOfflineQueue().length);
     } catch {
       setFarms(defaultFarms);
       setSoilTests(defaultSoil);
     }
+
+    if (typeof window !== "undefined") {
+      setIsOnline(window.navigator.onLine);
+      if ("serviceWorker" in window.navigator) {
+        window.navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+      const handleOnline = () => setIsOnline(true);
+      const handleOffline = () => setIsOnline(false);
+      window.addEventListener("online", handleOnline);
+      window.addEventListener("offline", handleOffline);
+      return () => {
+        window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
+      };
+    }
   }, []);
+
+  const syncWithBackend = async (sessionOverride?: AuthSession | null) => {
+    const activeSession = sessionOverride ?? authSession;
+    if (!activeSession?.token || !isOnline) {
+      setPendingSyncCount(readOfflineQueue().length);
+      return;
+    }
+    try {
+      const flushResult = await flushOfflineQueue(API_URL, activeSession.token);
+      setPendingSyncCount(flushResult.remaining);
+      if (flushResult.synced > 0) {
+        setSyncMessage(`Synced ${flushResult.synced} offline record(s) to PostgreSQL/SQLite DB.`);
+      }
+      const res = await fetch(`${API_URL}/farms`, {
+        headers: { Authorization: `Bearer ${activeSession.token}` },
+      });
+      if (res.ok) {
+        const dbFarms: Farm[] = await res.json();
+        if (dbFarms.length > 0) {
+          setFarms(dbFarms);
+          try {
+            localStorage.setItem("krishios_farms", JSON.stringify(dbFarms));
+          } catch {}
+          const nextSoilMap: Record<number, SoilTest[]> = {};
+          await Promise.all(
+            dbFarms.map(async (f) => {
+              try {
+                const stRes = await fetch(`${API_URL}/farms/${f.id}/soil-tests`, {
+                  headers: { Authorization: `Bearer ${activeSession.token}` },
+                });
+                if (stRes.ok) {
+                  nextSoilMap[f.id] = await stRes.json();
+                }
+              } catch {}
+            })
+          );
+          if (Object.keys(nextSoilMap).length > 0) {
+            setSoilTests((prev) => {
+              const merged = { ...prev, ...nextSoilMap };
+              try {
+                localStorage.setItem("krishios_soil", JSON.stringify(merged));
+              } catch {}
+              return merged;
+            });
+          }
+        }
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (authSession?.token && isOnline) {
+      syncWithBackend(authSession);
+    }
+  }, [authSession?.token, isOnline]);
 
   const handleThemeChange = (newTheme: ThemeMode) => {
     setTheme(newTheme);
@@ -599,16 +675,57 @@ export default function Home() {
   }, [selectedDistrict]);
 
   // Actions
-  const handleAddFarm = () => {
+  const handleAddFarm = async () => {
     if (!newFarmName.trim()) return;
-    const newFarm: Farm = {
-      id: Date.now(),
-      name: newFarmName,
-      area_hectares: parseFloat(newFarmArea) || 1.0,
+    const areaVal = parseFloat(newFarmArea) || 1.0;
+    const payload = {
+      name: newFarmName.trim(),
+      area_hectares: areaVal,
       district: newFarmDistrict,
       irrigation_source: newFarmIrrigation,
     };
-    const updated = [...farms, newFarm];
+
+    let createdFarm: Farm | null = null;
+    if (isOnline && authSession?.token) {
+      try {
+        const meRes = await fetch(`${API_URL}/farmers/me`, {
+          headers: { Authorization: `Bearer ${authSession.token}` },
+        });
+        if (meRes.ok) {
+          const farmer = await meRes.json();
+          const createRes = await fetch(`${API_URL}/farmers/${farmer.id}/farms`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${authSession.token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (createRes.ok) {
+            createdFarm = await createRes.json();
+            setSyncMessage("Farm plot saved to backend database.");
+          }
+        }
+      } catch {}
+    }
+
+    if (!createdFarm) {
+      const tempId = Date.now();
+      createdFarm = { id: tempId, ...payload };
+      const q = enqueueOfflineAction({
+        kind: "create_farm",
+        localTempId: tempId,
+        payload,
+      });
+      setPendingSyncCount(q.length);
+      setSyncMessage(
+        isOnline
+          ? "Saved locally; sign in and tap Sync Pending to push to DB."
+          : "Offline mode: farm saved locally and queued for sync."
+      );
+    }
+
+    const updated = [...farms, createdFarm];
     setFarms(updated);
     try {
       localStorage.setItem("krishios_farms", JSON.stringify(updated));
@@ -617,21 +734,57 @@ export default function Home() {
     setShowAddFarmModal(false);
   };
 
-  const handleAddSoilTest = () => {
+  const handleAddSoilTest = async () => {
     if (!selectedFarmForSoil) return;
-    const test: SoilTest = {
-      id: Date.now(),
-      farm_id: selectedFarmForSoil,
+    const payload = {
       tested_on: newSoilDate,
       ph: parseFloat(newSoilPh) || null,
       organic_carbon_pct: parseFloat(newSoilOc) || null,
       lab_name: newSoilLab,
-      provenance: "USER_PROVIDED",
     };
+
+    let createdTest: SoilTest | null = null;
+    if (isOnline && authSession?.token) {
+      try {
+        const res = await fetch(`${API_URL}/farms/${selectedFarmForSoil}/soil-tests`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authSession.token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          createdTest = await res.json();
+          setSyncMessage("Soil lab record saved to backend database.");
+        }
+      } catch {}
+    }
+
+    if (!createdTest) {
+      createdTest = {
+        id: Date.now(),
+        farm_id: selectedFarmForSoil,
+        ...payload,
+        provenance: "USER_PROVIDED",
+      };
+      const q = enqueueOfflineAction({
+        kind: "create_soil",
+        farmId: selectedFarmForSoil,
+        payload,
+      });
+      setPendingSyncCount(q.length);
+      setSyncMessage(
+        isOnline
+          ? "Soil test saved locally; sign in and tap Sync Pending to push to DB."
+          : "Offline mode: soil test saved locally and queued for sync."
+      );
+    }
+
     const currentList = soilTests[selectedFarmForSoil] || [];
     const updatedMap = {
       ...soilTests,
-      [selectedFarmForSoil]: [...currentList, test],
+      [selectedFarmForSoil]: [...currentList, createdTest],
     };
     setSoilTests(updatedMap);
     try {
@@ -2573,7 +2726,45 @@ export default function Home() {
             {activeTab === "farms" && (
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>Registered Holdings &amp; Soil Health</h4>
+                  <div>
+                    <h4 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Registered Holdings &amp; Soil Health</h4>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                      <span
+                        className="prov-badge live"
+                        style={{
+                          background: isOnline ? "rgba(34, 197, 94, 0.14)" : "rgba(245, 158, 11, 0.18)",
+                          color: isOnline ? "#86efac" : "#fde68a",
+                          borderColor: isOnline ? "rgba(34, 197, 94, 0.35)" : "rgba(245, 158, 11, 0.45)",
+                        }}
+                      >
+                        {isOnline ? "ONLINE · PWA READY" : "OFFLINE CACHE ACTIVE"}
+                      </span>
+                      <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                        Pending Sync: <strong style={{ color: "var(--accent-lime)" }}>{pendingSyncCount}</strong>
+                      </span>
+                      {pendingSyncCount > 0 && authSession && isOnline && (
+                        <button
+                          type="button"
+                          onClick={() => syncWithBackend()}
+                          style={{
+                            background: "transparent",
+                            border: "1px solid var(--accent-lime)",
+                            color: "var(--accent-lime)",
+                            padding: "2px 10px",
+                            borderRadius: 999,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Sync Pending
+                        </button>
+                      )}
+                    </div>
+                    {syncMessage && (
+                      <div style={{ fontSize: 12, color: "var(--accent-lime)", marginTop: 6 }}>{syncMessage}</div>
+                    )}
+                  </div>
                   <button className="btn-lime-pill" onClick={() => setShowAddFarmModal(true)}>
                     + Add New Farm Plot
                   </button>
@@ -2617,6 +2808,13 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
+
+                <IoTTelemetryPanel
+                  apiUrl={API_URL}
+                  lang={lang}
+                  district={selectedDistrict}
+                  session={authSession}
+                />
               </div>
             )}
 

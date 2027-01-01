@@ -33,6 +33,25 @@ def create_farmer(
     return f
 
 
+@router.get("/farmers/me", response_model=schemas.FarmerOut)
+def get_or_create_my_farmer_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    farmer = db.query(Farmer).filter(Farmer.user_id == current_user.id).first()
+    if farmer:
+        return farmer
+    farmer = Farmer(
+        user_id=current_user.id,
+        name=current_user.full_name or current_user.username,
+        preferred_language="mr",
+    )
+    db.add(farmer)
+    db.commit()
+    db.refresh(farmer)
+    return farmer
+
+
 @router.get("/farms", response_model=list[schemas.FarmOut])
 def list_farms(
     db: Session = Depends(get_db),
