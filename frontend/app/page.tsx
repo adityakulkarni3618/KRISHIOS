@@ -26,6 +26,7 @@ import HairlineFieldArt from "./components/HairlineFieldArt";
 import YieldAndAnalyticsModule from "./components/YieldAndAnalyticsModule";
 import InputPoolingPanel from "./components/InputPoolingPanel";
 import IoTTelemetryPanel from "./components/IoTTelemetryPanel";
+import NotificationInboxDrawer from "./components/NotificationInboxDrawer";
 import { enqueueOfflineAction, flushOfflineQueue, readOfflineQueue } from "./lib/offlineSync";
 import {
   IconDroplet,
@@ -1738,6 +1739,14 @@ export default function Home() {
               onSessionChange={setAuthSession}
             />
 
+            <NotificationInboxDrawer
+              apiUrl={API_URL}
+              lang={lang}
+              district={selectedDistrict}
+              session={authSession}
+              onNavigateTab={setActiveTab}
+            />
+
             {/* Astryx-style 5-Hub Domain Switcher + Focused Sub-tools (Unslopped Navigation) */}
             {(() => {
               const HUBS = [
@@ -2765,14 +2774,33 @@ export default function Home() {
                       <div style={{ fontSize: 12, color: "var(--accent-lime)", marginTop: 6 }}>{syncMessage}</div>
                     )}
                   </div>
-                  <button className="btn-lime-pill" onClick={() => setShowAddFarmModal(true)}>
-                    + Add New Farm Plot
-                  </button>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="no-print"
+                      onClick={() => window.print()}
+                      style={{
+                        background: "transparent",
+                        border: "1px solid var(--border-card)",
+                        color: "var(--text-primary)",
+                        padding: "8px 14px",
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🖨️ Print Soil Health Card
+                    </button>
+                    <button className="btn-lime-pill no-print" onClick={() => setShowAddFarmModal(true)}>
+                      + Add New Farm Plot
+                    </button>
+                  </div>
                 </div>
 
                 <div className="responsive-2col-grid">
                   {farms.map((f) => (
-                    <div key={f.id} style={{ background: "var(--bg-card-subtle)", border: "1px solid var(--border-card)", borderRadius: "var(--radius-md)", padding: 20 }}>
+                    <div key={f.id} className="printable-sheet" style={{ background: "var(--bg-card-subtle)", border: "1px solid var(--border-card)", borderRadius: "var(--radius-md)", padding: 20 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                         <h5 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>{f.name}</h5>
                         <span className="prov-badge live">7/12 Registered</span>

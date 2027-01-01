@@ -396,6 +396,17 @@ REGISTRY_CATALOG: List[DataRegistryItem] = [
         reviewer_status="Engineering Team",
         description="Device-key authenticated soil moisture, EC salinity, tank reserve & pump telemetry ingestion.",
     ),
+    DataRegistryItem(
+        module_id="notifications_inbox",
+        module_name="Unified Farmer Alert Inbox",
+        route_prefix="/notifications/inbox",
+        data_origin="LIVE_HTTP",
+        provenance=Provenance.LIVE,
+        source_url="https://open-meteo.com/",
+        last_verified="2027-01-01",
+        reviewer_status="Engineering Team",
+        description="Aggregates live Open-Meteo weather advisories, IoT threshold alerts, and Kisan Bazaar order/inquiry updates.",
+    ),
 ]
 
 
