@@ -1,7 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db import Base, engine
+from app.db import Base, engine, get_db
 from app.routers import (
     analytics,
     assistant,
@@ -21,6 +24,7 @@ from app.routers import (
     mapping,
     market,
     market_linkage,
+    notifications,
     operations,
     postharvest,
     remote_sensing,
@@ -31,15 +35,17 @@ from app.routers import (
     yield_engine,
 )
 
-from fastapi.middleware.cors import CORSMiddleware
+settings.validate_runtime_security()
 
-app = FastAPI(title=settings.app_name, version="0.1.0")
-Base.metadata.create_all(engine)  # dev convenience; Alembic migrations come in Milestone 1b
+app = FastAPI(title=settings.app_name, version="0.2.0")
+if settings.run_create_all_on_startup:
+    Base.metadata.create_all(engine)
 
+cors_origins = settings.cors_origin_list()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=cors_origins,
+    allow_credentials=cors_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -67,11 +73,21 @@ app.include_router(operations.router)
 app.include_router(market_linkage.router)
 app.include_router(institutional.router)
 app.include_router(iot.router)
+app.include_router(notifications.router)
 app.include_router(yield_engine.router)
 app.include_router(analytics.router)
 app.include_router(data_registry.router)
 
 
 @app.get("/health", tags=["system"])
-def health():
-    return {"status": "ok", "app": settings.app_name, "environment": settings.environment}
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Database probe failed: {exc}") from exc
+    return {
+        "status": "ok",
+        "db": "ok",
+        "app": settings.app_name,
+        "environment": settings.environment,
+    }

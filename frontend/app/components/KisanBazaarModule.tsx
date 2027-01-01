@@ -824,10 +824,20 @@ export default function KisanBazaarModule({ district, lang, apiUrl, session }: K
           )}
 
           {activeInvoice && (
-            <div style={{ marginTop: 18, padding: 18, borderRadius: 12, border: "2px solid var(--accent-lime)", background: "rgba(8,22,12,0.9)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <div className="printable-sheet" style={{ marginTop: 18, padding: 18, borderRadius: 12, border: "2px solid var(--accent-lime)", background: "rgba(8,22,12,0.9)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
                 <h4 style={{ margin: 0, color: "var(--accent-lime)" }}>🧾 DIGITAL INVOICE · {activeInvoice.invoice_number}</h4>
-                <button type="button" onClick={() => setActiveInvoice(null)} style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}>✕</button>
+                <div className="no-print" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="btn-lime-pill"
+                    style={{ padding: "4px 12px", fontSize: 11 }}
+                  >
+                    🖨️ {tr("Print / PDF", "प्रिंट / PDF", "प्रिंट / PDF")}
+                  </button>
+                  <button type="button" onClick={() => setActiveInvoice(null)} style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}>✕</button>
+                </div>
               </div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 10 }}>
                 Order: <strong>{activeInvoice.order_number}</strong> · Seller: <strong>{activeInvoice.seller_name}</strong> · Buyer: <strong>{activeInvoice.buyer_name}</strong> ({activeInvoice.buyer_type}) · Delivery: {activeInvoice.delivery_address}
