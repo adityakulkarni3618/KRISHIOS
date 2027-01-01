@@ -232,7 +232,7 @@ Data Source Registry: **`http://localhost:8000/data-registry`**
 ### 2. Frontend Setup
 ```bash
 # Navigate to frontend directory
-cd agrinexus/frontend
+cd frontend
 
 # Install dependencies
 npm install
@@ -241,6 +241,8 @@ npm install
 npm run dev
 ```
 Web Application: **`http://localhost:3000`**
+
+For Docker Compose (PostGIS + Alembic auto-migration) and staging deployment instructions, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ### 3. Demo Credentials
 - **Username:** `demo_farmer`
@@ -251,33 +253,15 @@ Web Application: **`http://localhost:3000`**
 
 ## 🧪 Verification & Automated Testing
 
-All 73 backend tests across 17 suites pass with a 100% success rate:
+Run the full backend & frontend test suites locally or via GitHub Actions:
 
-```text
-======================== 73 passed, 1 warning in 2.25s ========================
-tests/test_api.py (8 tests)
-tests/test_assistant.py (4 tests)
-tests/test_auth.py (6 tests)
-tests/test_calculator.py (2 tests)
-tests/test_crops.py (3 tests)
-tests/test_data_registry.py (1 test)
-tests/test_disease_forecast.py (4 tests)
-tests/test_equipment_livestock.py (3 tests)
-tests/test_fertilizer.py (2 tests)
-tests/test_institutional.py (3 tests)
-tests/test_insurance.py (1 test)
-tests/test_mapping.py (4 tests)
-tests/test_market.py (5 tests)
-tests/test_market_linkage.py (2 tests)
-tests/test_operations.py (3 tests)
-tests/test_provenance_integrity.py (4 tests)
-tests/test_remote_sensing_postharvest.py (2 tests)
-tests/test_rural_ops.py (4 tests)
-tests/test_soil_schemes.py (5 tests)
-tests/test_weather.py (7 tests)
+```bash
+# Backend unit & integration tests (FastAPI + SQLAlchemy)
+cd backend && python -m pytest -v
+
+# Frontend Next.js build & Playwright mobile-first responsive E2E tests (360px / 768px / 1280px)
+cd frontend && npm install && npm run build && npx playwright install chromium && npm run test:e2e
 ```
-
-Frontend production build (`npm run build`) compiles with zero errors and static pre-rendering optimization.
 
 ---
 
