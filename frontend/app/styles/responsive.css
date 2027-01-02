@@ -560,3 +560,33 @@ body.theme-govt-active .mobile-dock-btn.active {
     gap: 20px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   4. Clean Print / Save-as-PDF Mode (Invoices & Soil Health Cards)
+   -------------------------------------------------------------------------- */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print,
+  .dribbble-navbar,
+  .kisan-floating-fab,
+  .kisan-voice-banner,
+  footer {
+    display: none !important;
+  }
+
+  .printable-sheet {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1.5px solid #166534 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+
+  .printable-sheet * {
+    color: #0f172a !important;
+  }
+}
